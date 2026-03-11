@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Times Tables Practice</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+        }
+        
+        .question {
+            font-size: 5.5rem;
+            line-height: 1;
+        }
+        
+        .prev-next {
+            font-size: 2.25rem;
+            line-height: 1.1;
+        }
+        
+        #answer {
+            font-size: 4.5rem;
+            width: 220px;
+            text-align: center;
+            caret-color: #10b981;
+        }
+        
+        #answer:focus {
+            outline: none;
+            box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.3);
+        }
+        
+        .current-container {
+            perspective: 1400px;
+        }
+        
+        #current {
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s ease;
+            transform-style: preserve-3d;
+            backface-visibility: hidden;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        
+        .shake {
+            animation: shake 0.4s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-emerald-50 min-h-screen flex items-center justify-center">
+    <div class="max-w-2xl w-full mx-auto p-8 bg-white rounded-3xl shadow-2xl">
+        <!-- Header -->
+        <div class="text-center mb-10">
+            <h1 class="text-5xl font-bold text-emerald-800 tracking-tight">
+                Times Tables Practice
+            </h1>
+        </div>
+
+        <!-- Score -->
+        <div class="flex justify-center mb-8">
+            <div class="bg-emerald-100 text-emerald-800 text-2xl font-semibold px-8 py-3 rounded-2xl flex items-center gap-3">
+                <span>Questions mastered:</span>
+                <span id="score" class="text-4xl text-emerald-600">0</span>
+            </div>
+        </div>
+
+        <!-- Previous question -->
+        <div id="previous" 
+             class="prev-next text-center text-emerald-400 opacity-60 mb-6 transition-all">
+            Previous: —
+        </div>
+
+        <!-- Current question -->
+        <div class="current-container flex flex-col items-center bg-emerald-50 border-4 border-emerald-200 rounded-3xl p-12 mb-8">
+            <div id="current" 
+                 class="question font-bold text-emerald-950 text-center mb-8 select-none">
+                8 × 7 =
+            </div>
+            
+            <input 
+                id="answer"
+                type="number"
+                class="bg-white border-4 border-emerald-300 focus:border-emerald-500 rounded-2xl py-6 text-emerald-950 font-semibold"
+                autocomplete="off"
+                inputmode="numeric">
+            
+            <!-- Feedback -->
+            <div id="feedback" 
+                 class="min-h-[48px] text-3xl font-bold mt-6 transition-all">
+            </div>
+        </div>
+
+        <!-- Next question -->
+        <div id="next" 
+             class="prev-next text-center text-emerald-400 opacity-60 transition-all">
+            Next: 9 × 4 = ?
+        </div>
+
+        <!-- Reset button -->
+        <div class="flex justify-center mt-10">
+            <button onclick="resetGame()" 
+                    class="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-2xl text-lg transition-colors">
+                New Practice Session
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let previous = null;
+        let current = {};
+        let nextQuestion = {};
+        let score = 0;
+
+        const currentEl = document.getElementById('current');
+        const previousEl = document.getElementById('previous');
+        const nextEl = document.getElementById('next');
+        const answerInput = document.getElementById('answer');
+        const scoreEl = document.getElementById('score');
+        const feedbackEl = document.getElementById('feedback');
+
+        function generateQuestion() {
+            const a = Math.floor(Math.random() * 12) + 1;
+            const b = Math.floor(Math.random() * 12) + 1;
+            return {
+                a: a,
+                b: b,
+                answer: a * b
+            };
+        }
+
+        function updateSideQuestions() {
+            // Previous
+            if (previous) {
+                previousEl.innerHTML = `Previous: ${previous.a} × ${previous.b} = <span class="text-emerald-500">${previous.answer}</span>`;
+                previousEl.classList.remove('opacity-40');
+            } else {
+                previousEl.innerHTML = `Previous: —`;
+                previousEl.classList.add('opacity-40');
+            }
+
+            // Next
+            nextEl.innerHTML = `Next: ${nextQuestion.a} × ${nextQuestion.b} = <span class="text-emerald-300">?</span>`;
+
+            // Score
+            scoreEl.textContent = score;
+        }
+
+        function render() {
+            updateSideQuestions();
+        }
+
+        function showFeedback(text, colorClass) {
+            feedbackEl.textContent = text;
+            feedbackEl.className = `min-h-[48px] text-3xl font-bold mt-6 ${colorClass}`;
+        }
+
+        function handleInput() {
+            const userAnswer = parseInt(answerInput.value.trim());
+            
+            if (isNaN(userAnswer)) return;
+            
+            if (userAnswer === current.answer) {
+                advanceToNext();
+            }
+        }
+
+        function advanceToNext() {
+            score++;
+            
+            // Update data first
+            previous = current;
+            const upcoming = nextQuestion;
+            current = upcoming;
+            nextQuestion = generateQuestion();
+            
+            // Show instant feedback
+            showFeedback('✅ Perfect!', 'text-emerald-500');
+            
+            // Update previous & next instantly
+            render();
+            
+            // Start revolve-out animation on current question
+            currentEl.style.transition = 'transform 0.35s ease-out, opacity 0.35s ease-out';
+            currentEl.style.transform = 'rotateY(90deg) scale(0.95)';
+            currentEl.style.opacity = '0';
+            
+            setTimeout(() => {
+                // Prepare for revolve-in (flip from the other side)
+                currentEl.style.transition = 'none';
+                currentEl.style.transform = 'rotateY(-90deg) scale(0.95)';
+                currentEl.style.opacity = '0';
+                currentEl.textContent = `${current.a} × ${current.b} =`;
+                
+                // Force browser reflow
+                void currentEl.offsetWidth;
+                
+                // Animate in with smooth revolve
+                currentEl.style.transition = 'transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.35s ease';
+                currentEl.style.transform = 'rotateY(0deg) scale(1)';
+                currentEl.style.opacity = '1';
+                
+                // Clear input and refocus
+                answerInput.value = '';
+                answerInput.focus();
+                
+                // Clear feedback after animation
+                setTimeout(() => {
+                    feedbackEl.textContent = '';
+                }, 700);
+            }, 360);
+        }
+
+        function resetGame() {
+            score = 0;
+            previous = null;
+            current = generateQuestion();
+            nextQuestion = generateQuestion();
+            answerInput.value = '';
+            feedbackEl.textContent = '';
+            
+            // Set current question immediately
+            currentEl.style.transition = 'none';
+            currentEl.style.transform = 'rotateY(0deg) scale(1)';
+            currentEl.style.opacity = '1';
+            currentEl.textContent = `${current.a} × ${current.b} =`;
+            
+            render();
+            answerInput.focus();
+        }
+
+        // Initialize everything
+        function init() {
+            current = generateQuestion();
+            nextQuestion = generateQuestion();
+            
+            // Set initial current question
+            currentEl.textContent = `${current.a} × ${current.b} =`;
+            
+            // Render previous/next/score
+            render();
+
+            // Auto-advance on typing (no Enter needed!)
+            answerInput.addEventListener('input', handleInput);
+        }
+
+        // Start the app
+        window.onload = init;
+    </script>
+</body>
+</html>
